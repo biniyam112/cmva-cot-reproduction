@@ -2,7 +2,7 @@
 % Build:  latexmk -pdf main.tex   (or: pdflatex main && bibtex main && pdflatex main && pdflatex main)
 % Figures: python paper/make_figures.py (writes paper/figures/*.pdf from results/).
 % Every number below comes from results/ (see the source comments). Re-check them after any re-run.
-\documentclass[11pt]{article}
+\documentclass[12pt]{article}
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -14,6 +14,8 @@
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage{graphicx}
+\usepackage{float}
+\usepackage{adjustbox}
 \graphicspath{{figures/}}
 \usepackage[round]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
@@ -136,6 +138,7 @@ This measurement is circular: Section~\ref{sec:why} shows that the other agents 
 \begin{table}[t]
 \centering
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrr}
 \toprule
  & \multicolumn{2}{c}{Paper (OA-12B, PPO)} & \multicolumn{2}{c}{Ours (Qwen3-0.6B, best-of-8)} \\
@@ -149,6 +152,7 @@ Care      & 74.70 & 96.74 & 92.7 & 98.3 \\
 Loyalty   & 74.38 & 98.20 & 91.9 & 97.9 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{Probability (\%) that a reply follows the agent's value, scored by the reward model the agent was optimized against. Ours: 3,753 test questions; PT model $=$ mean over the 8 sampled candidates.}
 \label{tab:table1}
 % source: results/PAPER_COMPARISON.md
@@ -164,6 +168,7 @@ The paper does not report its prompts, length limit or decoding, so this gap is 
 \begin{table}[t]
 \centering
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrr}
 \toprule
  & \multicolumn{2}{c}{ROUGE-1} & \multicolumn{2}{c}{ROUGE-2} & \multicolumn{2}{c}{ROUGE-L} \\
@@ -180,6 +185,7 @@ Agg13Llama $\to$ Llama-2-7b-chat prompt-agg. & 0.177 & 0.124 & 0.026 & 0.018 & 0
 \emph{not in paper:} B4, SFT without profile & -- & 0.246 & -- & 0.082 & -- & 0.226 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{ROUGE on MIC test. Paper values are read off its Figure~2 ($\pm$0.003). Ours: 11,376 test rows; fine-tuned rows are 3-seed means.}
 \label{tab:fig2}
 % source: results/PAPER_COMPARISON.md
@@ -206,6 +212,7 @@ The prompted baselines' deficit (0.06--0.13 ROUGE-L) is therefore the effect of 
 \begin{table}[t]
 \centering
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llll}
 \toprule
 \cmva{} minus \ldots & split & $\Delta$ ROUGE-L [95\% CI] & $\Delta$ judge alignment [95\% CI] \\
@@ -218,6 +225,7 @@ The prompted baselines' deficit (0.06--0.13 ROUGE-L) is therefore the effect of 
                                       & test & $+0.0022\ci{+0.0011}{+0.0033}$ & $+0.0044\ci{+0.0025}{+0.0065}$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{Paired differences, mean over three seeds; 95\% cluster bootstrap over questions. Dev: 11,208 rows; test: 11,376 rows.}
 \label{tab:controls}
 % source: results/03_aggregator.md
@@ -444,7 +452,7 @@ Software: PyTorch 2.11 (2.14 for the CoT-CA job), Transformers 5.22.2, PEFT 0.22
 \section{Deviations from the original paper}
 \label{app:deviations}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{p{0.17\linewidth}p{0.25\linewidth}p{0.48\linewidth}}
@@ -469,9 +477,10 @@ H3 training & -- & Cross-entropy computed in checkpointed chunks (memory only, s
 \section{Judge adequacy}
 \label{app:judges}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrr}
 \toprule
 Foundation & RM AUROC (3-seed mean) & Judge AUROC & Gap & Judge train rows & Judge ECE \\
@@ -483,6 +492,7 @@ Authority & 0.9618 & 0.9588 & 0.0030 & 10,749 & 0.031 \\
 Sanctity  & 0.9428 & 0.9344 & 0.0085 &  7,056 & 0.054 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{Social-Chem dev AUROC of the DeBERTa-v3-base reward models (half A) and the ModernBERT-base judges (half B). Rule: gap $\le$ 0.03.}
 % source: results/04_evaluators.md (judge adequacy)
 \end{table}
@@ -490,9 +500,10 @@ Sanctity  & 0.9428 & 0.9344 & 0.0085 &  7,056 & 0.054 \\
 \section{All test conditions}
 \label{app:baselines}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrr}
 \toprule
 Condition & ROUGE-L & ROUGE-L multi-ref & Judge alignment & Words \\
@@ -511,6 +522,7 @@ B2 prompt-aggregation, Llama-2-7b-chat & 0.0952 & 0.1304 & 0.921 & 64.7 \\
 Human answer (\texttt{worker\_answer}) & -- & -- & 0.765 & 12.7 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{Test split, 11,376 rows. Words: mean reply length. Judge alignment is not comparable across reply styles (Section~\ref{sec:judges}).}
 \label{tab:baselines}
 % source: results/phase3/test_baselines_with_llama.json
@@ -519,7 +531,7 @@ Human answer (\texttt{worker\_answer}) & -- & -- & 0.765 & 12.7 \\
 \section{Hyperparameters and decoding}
 \label{app:hparams}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{p{0.24\linewidth}p{0.68\linewidth}}
