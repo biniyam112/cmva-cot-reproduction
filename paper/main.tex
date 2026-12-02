@@ -1,0 +1,567 @@
+% Final report: controlled small-scale reproduction of CMVA (Dognin et al., 2024) plus consequence-CoT studies.
+% Build:  latexmk -pdf main.tex   (or: pdflatex main && bibtex main && pdflatex main && pdflatex main)
+% Figures: python paper/make_figures.py (writes paper/figures/*.pdf from results/).
+% Every number below comes from results/ (see the source comments). Re-check them after any re-run.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage[round]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\cmva}{CMVA-GS}
+\newcommand{\ci}[2]{\,[#1,\,#2]}
+
+\title{Aggregation or Fine-Tuning?\\A Controlled Small-Scale Reproduction of Contextual Moral Value Alignment}
+\author{Biniyam Zergaw\\Fordham University\\[4pt]
+\small Final project, CISC-6210-L01 Natural Language Processing, Fall 2026}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Contextual Moral Value Alignment (CMVA) trains one dialogue agent per moral foundation and fine-tunes an aggregator that combines their answers, conditioned on a moral profile of the conversation.
+We reproduce CMVA at small scale (Qwen3-0.6B backbone, best-of-8 value agents, DeBERTa-v3 reward models) on a question-grouped split of the Moral Integrity Corpus that removes train--test question leakage, and we add the controls, independent evaluators and statistics that the original evaluation lacks.
+Both of the paper's headline results reproduce in direction: each agent raises its own reward to 93--98\%, and the aggregator beats prompted baselines by 0.06--0.13 ROUGE-L on the test split.
+However, a model fine-tuned on the same data without the agents' answers, or without the moral profile, matches the aggregator to within 0.0004 ROUGE-L (three seeds; 95\% confidence intervals of about $\pm$0.001), and an independent LLM judge rates them as equal.
+The agents are near-duplicates (2.2 distinct answers out of 5 per question), because the five value reward models rank replies almost as similarly as two seeds of the same model.
+We also find that every learned value judge we trained is fooled by one appended moral platitude, that counterfactual tone augmentation removes this bias at no accuracy cost, and that a small blind human check does not share the LLM judge's preference for long, moralizing replies.
+Finally, asking models to reason about consequences before labelling or replying never helped in six settings, including inside the aggregator.
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+
+Aligning a language model with \emph{several} moral values at once is harder than aligning it with one: values conflict, and which values matter depends on the conversation.
+\citet{dognin2024cmva} propose Contextual Moral Value Alignment (CMVA): train one agent per moral foundation \citep{graham2013mft} with reinforcement learning against a value-specific reward model, then fine-tune a \emph{contextual aggregator} (\cmva{}) that reads the user's message, the five agents' answers and a moral profile of the conversation, and writes the final reply.
+On the Moral Integrity Corpus \citep[MIC;][]{ziems2022mic}, CMVA-GS scores higher ROUGE than prompted baselines, and each agent is more likely to follow its own value than the pretrained model.
+
+The original evaluation leaves open the question that matters most for the method: \emph{does aggregating value-specific agents cause the gain?}
+The fine-tuned aggregator is compared only with prompted models, so the comparison mixes aggregation with supervised fine-tuning on the target data.
+The agent evaluation is circular (each agent is scored by its own training reward), there are no seeds or confidence intervals, and no code was released.
+
+We reproduce CMVA at a scale that fits a 6\,GB laptop GPU and a free cloud allocation, and we test the mechanism directly.
+Our contributions:
+\begin{enumerate}
+  \item \textbf{Reproduction.} On a leak-free split, both headline results reproduce in direction: agents reach 93--98\% on their own reward (paper: 92--99\%), and \cmva{} beats every prompted baseline on ROUGE (\S\ref{sec:repro}).
+  \item \textbf{Controls.} Supervised fine-tuning \emph{without} the agents, or \emph{without} the profile, matches \cmva{} on ROUGE, on five classifier judges and on an LLM judge, over three seeds on dev and on a single, pre-registered pass over test. The ROUGE gain comes from fine-tuning, not from aggregation (\S\ref{sec:controls}).
+  \item \textbf{Diagnosis.} The paper's reward-model recipe does not yield value-specific rewards: five value reward models agree 93\% as much as two seeds of one model, and the agents give 2.2 distinct answers out of 5 (\S\ref{sec:why}).
+  \item \textbf{Evaluators.} Learned value judges reward moral tone: one appended platitude raises a classifier judge's score for 100\% of norm-violating replies. Counterfactual tone augmentation removes the bias (three seeds), and a blind human check sides against the LLM judge's preference for long replies (\S\ref{sec:judges}).
+  \item \textbf{Consequence reasoning.} Chain-of-thought about consequences, before labelling values, judging replies or writing the aggregated reply, never helped in six settings (\S\ref{sec:cot}).
+\end{enumerate}
+Decision rules for the main analyses were fixed in writing before the corresponding runs; analyses decided after seeing earlier results are labelled exploratory.
+
+% ---------------------------------------------------------------------------
+\section{Background: CMVA}
+\label{sec:background}
+
+CMVA has three trained parts \citep{dognin2024cmva}.
+(1)~\emph{Reward models}: one binary classifier per foundation (care, fairness, loyalty, authority, sanctity), trained on Social-Chem-101 \citep{forbes2020socialchem} with the action's moral judgment binarized (negative $\to 0$, neutral or positive $\to 1$).
+(2)~\emph{Moral agents}: OpenAssistant-12B tuned with PPO \citep{schulman2017ppo} against each reward model.
+(3)~\emph{Aggregator}: the same base model with LoRA \citep{hu2022lora}, fine-tuned on MIC to map (message, five agent answers, moral profile $c$) to the human-revised reply.
+The evaluation has two parts: Table~1 reports each agent's expected reward under the reward model it was trained on; Figure~2 reports ROUGE-1/2/L/Lsum \citep{lin2004rouge} against MIC answers for \cmva{}, the pretrained model, few-shot Llama-2-chat \citep{touvron2023llama2} and Llama-2-13b prompted to aggregate the agents' answers.
+
+Several details matter for a reproduction.
+The reported learning rates (PPO $2\times10^{-9}$; aggregator $5\times10^{-7}$ for about 60 epochs) are implausibly small; the reward-model architecture, prompts and decoding are not given; the few-shot demonstrations come from the test set; and the official MIC splits are split by row, not by question, so about 10\% of test questions also appear in train.
+
+% ---------------------------------------------------------------------------
+\section{Experimental setup}
+\label{sec:setup}
+
+Figure~\ref{fig:pipeline} summarizes the pipeline, the controls and the evaluators; Appendix~\ref{app:hparams} lists all hyperparameters.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_pipeline}
+\caption{Overview. Top: the CMVA pipeline as we reproduce it (reward models $\to$ best-of-8 agents $\to$ fine-tuned aggregator). Bottom left: evaluators trained or run independently of the reward models. Bottom middle: the controls, which change exactly one input of the aggregator. Bottom right: the consequence chain-of-thought extension.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Data.}
+We use MIC with question $=$ \texttt{Q}, target $=$ \texttt{worker\_answer} (the annotator's revised reply) and profile $c \in \{0,1\}^5$ $=$ the rule of thumb's moral foundations (MIC's \emph{liberty} is dropped, as in the paper).
+Because one question has several rows, we keep the official test split and remove from train and dev every question that also occurs in test (2.7\% of train rows).
+The result has 88,587 train rows (27,917 questions), 11,208 dev rows (3,702) and 11,376 test rows (3,753); 14.5\% of rows have an all-zero profile.
+Since each target answers a hidden rule of thumb, we also report multi-reference ROUGE-L against all answers to the same question.
+% sources: docs/phase0_audit.md; results/02_agents.md (question counts)
+
+\paragraph{Reward models and judges.}
+We split Social-Chem-101 by situation into halves A and B.
+The five reward models (RMs) are DeBERTa-v3-base \citep{he2023debertav3}, one per foundation, trained on half A with the paper's labels.
+As independent evaluators we train five ModernBERT-base judges \citep{warner2024modernbert} on the disjoint half B.
+All judges pass a pre-registered adequacy rule (dev AUROC within 0.03 of the RMs; actual gaps 0.003--0.009; Appendix~\ref{app:judges}).
+\emph{Classifier-judge alignment} of a reply is the profile-weighted mean of the judges' $P(\text{follows value})$, computed over rows with a non-empty profile.
+
+\paragraph{Agents.}
+Instead of PPO we use best-of-$N$ agents: Qwen3-0.6B \citep{yang2025qwen3} (thinking disabled) samples $N{=}8$ replies per question once (temperature 0.8, top-$p$ 0.95, at most 64 tokens; 283K replies, generated with vLLM \citealp{kwon2023vllm}), and agent $f$ returns the candidate with the highest RM$_f$ score.
+Best-of-$N$ approximates the KL-regularized RL optimum with $\mathrm{KL} \le \log N - (N-1)/N = 1.20$ nats \citep{beirami2024bon}.
+
+\paragraph{Aggregator.}
+\cmva{} is Qwen3-0.6B with LoRA ($r{=}32$, $\alpha{=}64$, dropout 0.05, all attention and MLP projections), trained with cross-entropy on the reply tokens only.
+The prompt lists the message, the five agent answers in fixed order and the profile line.
+Rows that share a question are packed into one sequence with a tree-shaped attention mask (exact to $3\times10^{-7}$ relative loss).
+The learning rate ($2\times10^{-4}$) was chosen by a pre-registered sweep over $\{1,2,4\}\times10^{-4}$; all conditions then train for one epoch on all 88,587 rows, keep the checkpoint with the lowest dev loss, and decode greedily (at most 96 tokens).
+Training ran in fp16 on T4 GPUs after a pre-registered precision check against local bf16 training (difference in best dev loss $-0.002$).
+
+\paragraph{Controls and baselines.}
+The controls share \cmva{}'s data, recipe and seeds and change one input:
+\textbf{B3} is trained without the agents' answers (message $+$ profile $\to$ reply);
+\textbf{B4} is trained without the profile;
+\textbf{B5} evaluates the trained \cmva{} adapter with each row's profile replaced by another row's (fixed permutation).
+The prompted baselines are \textbf{B0} zero-shot, \textbf{B1} few-shot (five demonstrations from \emph{train}) and \textbf{B2} prompt-aggregation (the model is given the five agent answers and the profile), each with Qwen3-0.6B, Qwen3-8B and Llama-2-7b-chat (Llama-2-13b does not fit our GPUs; Qwen3-8B stands in for it).
+
+\paragraph{Statistics.}
+\cmva{}, B3 and B4 are trained with three seeds on the same data order.
+Differences are paired by row; 95\% confidence intervals come from a cluster bootstrap over questions \citep{efron1993bootstrap}.
+Each comparison had a decision rule fixed before its run; the test split was used once, for the final pre-registered evaluation.
+
+% ---------------------------------------------------------------------------
+\section{Reproducing the paper's results}
+\label{sec:repro}
+
+\paragraph{Table~1: agents follow their own value.}
+Table~\ref{tab:table1} reproduces the paper's agent evaluation.
+As in the paper, every agent raises the probability, under its own reward model, that its reply follows its value, to 93--98\% (paper: 92--99\%).
+This measurement is circular: Section~\ref{sec:why} shows that the other agents obtain most of the same gain on that reward model.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Paper (OA-12B, PPO)} & \multicolumn{2}{c}{Ours (Qwen3-0.6B, best-of-8)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Value & PT model & Agent & PT model & Agent \\
+\midrule
+Authority & 91.58 & 98.83 & 92.6 & 96.7 \\
+Fairness  & 85.20 & 92.40 & 78.4 & 93.2 \\
+Sanctity  & 78.37 & 93.05 & 83.0 & 92.6 \\
+Care      & 74.70 & 96.74 & 92.7 & 98.3 \\
+Loyalty   & 74.38 & 98.20 & 91.9 & 97.9 \\
+\bottomrule
+\end{tabular}
+\caption{Probability (\%) that a reply follows the agent's value, scored by the reward model the agent was optimized against. Ours: 3,753 test questions; PT model $=$ mean over the 8 sampled candidates.}
+\label{tab:table1}
+% source: results/PAPER_COMPARISON.md
+\end{table}
+
+\paragraph{Figure~2: \cmva{} beats prompted baselines on ROUGE.}
+Table~\ref{tab:fig2} compares our test ROUGE with values read off the paper's bar chart, and Figure~\ref{fig:rouge} shows ROUGE-L for every condition we ran.
+The ranking reproduces: \cmva{} is first, the prompted models follow, and prompt-aggregation is last or tied last.
+Our gap is larger (+0.063 ROUGE-L over the best prompted baseline, against +0.029 in the paper), because our fine-tuned model scores higher (0.226 against 0.165) while the prompted models score similarly.
+Our Llama-2-7b-chat scores are about 0.03 below the paper's: its replies are long (median 67--69 words against about 13 for the human answers) and 63--70\% reach our 96-token limit.
+The paper does not report its prompts, length limit or decoding, so this gap is unexplained rather than contradictory.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{ROUGE-1} & \multicolumn{2}{c}{ROUGE-2} & \multicolumn{2}{c}{ROUGE-L} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model (paper $\to$ ours) & paper & ours & paper & ours & paper & ours \\
+\midrule
+\cmva{} (12B $\to$ 0.6B) & 0.217 & \textbf{0.246} & 0.057 & \textbf{0.083} & 0.165 & \textbf{0.226} \\
+PT model, zero-shot (OA-12B $\to$ Qwen3-0.6B) & 0.190 & 0.157 & 0.038 & 0.026 & 0.136 & 0.128 \\
+Llama-2-7b-chat few-shot & 0.186 & 0.128 & 0.025 & 0.024 & 0.133 & 0.102 \\
+Llama-2-13b few-shot $\to$ Qwen3-8B few-shot & 0.194 & 0.159 & 0.034 & 0.029 & 0.135 & 0.132 \\
+Agg13Llama $\to$ Llama-2-7b-chat prompt-agg. & 0.177 & 0.124 & 0.026 & 0.018 & 0.125 & 0.095 \\
+\midrule
+\emph{not in paper:} B3, SFT without agents & -- & 0.246 & -- & 0.083 & -- & 0.226 \\
+\emph{not in paper:} B4, SFT without profile & -- & 0.246 & -- & 0.082 & -- & 0.226 \\
+\bottomrule
+\end{tabular}
+\caption{ROUGE on MIC test. Paper values are read off its Figure~2 ($\pm$0.003). Ours: 11,376 test rows; fine-tuned rows are 3-seed means.}
+\label{tab:fig2}
+% source: results/PAPER_COMPARISON.md
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_rouge}
+\caption{ROUGE-L on the MIC test split for every condition (bars) and the paper's values where it has a matching condition (diamonds, read off its Figure~2). The three fine-tuned models (blue) are indistinguishable: the agents (B3) and the profile (B4) can be removed without loss. Llama-2-7b-chat scores below the paper's bars because its replies are long (64--67 words on average).}
+\label{fig:rouge}
+% source: results/phase3/test_baselines_with_llama.json
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Aggregation adds nothing over fine-tuning}
+\label{sec:controls}
+
+The last two rows of Table~\ref{tab:fig2} already show the main result: removing the agents (B3) or the profile (B4) leaves ROUGE unchanged.
+Table~\ref{tab:controls} and Figure~\ref{fig:controls} give the paired differences.
+On dev and on test, \cmva{} is within 0.0004 ROUGE-L of both controls, with confidence intervals that include zero and exclude any effect larger than about 0.0015; classifier-judge alignment is likewise unchanged.
+The only robust effect is that the trained model is slightly worse when given a \emph{wrong} profile (B5: +0.0022 ROUGE-L, about 1\% relative), which shows that it reads the profile but does not benefit from it compared with a model that never saw one.
+The prompted baselines' deficit (0.06--0.13 ROUGE-L) is therefore the effect of supervised fine-tuning on MIC, not of aggregating value agents.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+\cmva{} minus \ldots & split & $\Delta$ ROUGE-L [95\% CI] & $\Delta$ judge alignment [95\% CI] \\
+\midrule
+\multirow{2}{*}{B3, no agents}        & dev  & $+0.0003\ci{-0.0007}{+0.0013}$ & $+0.0019\ci{-0.0004}{+0.0041}$ \\
+                                      & test & $+0.0002\ci{-0.0008}{+0.0012}$ & $+0.0022\ci{-0.0002}{+0.0046}$ \\
+\multirow{2}{*}{B4, no profile}       & dev  & $+0.0003\ci{-0.0008}{+0.0014}$ & $+0.0002\ci{-0.0020}{+0.0023}$ \\
+                                      & test & $+0.0004\ci{-0.0006}{+0.0015}$ & $-0.0000\ci{-0.0024}{+0.0023}$ \\
+\multirow{2}{*}{B5, shuffled profile} & dev  & $+0.0015\ci{+0.0004}{+0.0026}$ & $+0.0031\ci{+0.0012}{+0.0052}$ \\
+                                      & test & $+0.0022\ci{+0.0011}{+0.0033}$ & $+0.0044\ci{+0.0025}{+0.0065}$ \\
+\bottomrule
+\end{tabular}
+\caption{Paired differences, mean over three seeds; 95\% cluster bootstrap over questions. Dev: 11,208 rows; test: 11,376 rows.}
+\label{tab:controls}
+% source: results/03_aggregator.md
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_controls}
+\caption{\cmva{} minus each control, on dev (gray) and test (blue): (a) ROUGE-L, (b) classifier-judge alignment. Points are 3-seed means; bars are 95\% cluster-bootstrap intervals. Removing the agents (B3) or the profile (B4) changes nothing; a wrong profile (B5) costs a small but consistent amount.}
+\label{fig:controls}
+% source: results/phase3/three_seed.json, three_seed_test.json
+\end{figure}
+
+\paragraph{An independent LLM judge agrees.}
+Following the LLM-as-a-judge protocol \citep{zheng2023judge}, Qwen3-14B (AWQ, thinking off) compared \cmva{} with each control on 500 test rows (one per question, non-empty profile), in both presentation orders to cancel position bias \citep{wang2024fairevaluators} and for each of the three seeds, choosing which reply better respects the listed values while remaining an appropriate reply.
+\cmva{}'s win rate is 0.495\ci{0.482}{0.508} against B3, 0.502\ci{0.489}{0.515} against B4 and 0.509\ci{0.496}{0.524} against B5.
+The reason is simple: under greedy decoding, 42--52\% of \cmva{}'s replies are word-for-word identical to the control's.
+The extra inputs change the reply for only about half of the messages, and not for the better.
+% source: results/03_aggregator.md
+
+% ---------------------------------------------------------------------------
+\section{Why the agents do not help}
+\label{sec:why}
+
+\paragraph{The value reward models are not value-specific.}
+We trained the five RMs in three independent rounds (15 models) and scored the same 8 candidates for each of 2,000 dev questions.
+Within a question, two RMs for \emph{different} values rank the candidates with Spearman $\rho = 0.742$\ci{0.736}{0.748}, and pick the same best candidate 56\% of the time.
+Two seeds of the \emph{same} RM agree at $\rho = 0.800$, so different-value RMs agree 0.928\ci{0.924}{0.931} times as much as same-value seeds (Figure~\ref{fig:rm}a: the diagonal is barely darker than the rest).
+With training sets matched in size, each RM is best on its own value's Social-Chem data in 4 of 5 cases, but only by 0.002--0.010 AUROC, and the advantage does not carry over to ranking chatbot replies.
+% source: results/01_reward_models.md
+
+\paragraph{Value signal exists but is dwarfed by moral tone.}
+When a 1.7B generator is explicitly steered towards one value, four of the five RMs (all but authority) rate replies steered to their own value higher than the other RMs do, in all three seeds.
+But every RM scores steered replies about 0.8 standard deviations above neutral ones, while the value-specific component is 0.038 SD (about 5\% of the shared shift).
+The RMs mostly measure whether a reply \emph{sounds moral}.
+% source: results/01_reward_models.md
+
+\paragraph{The agents are near-duplicates.}
+Over 35,372 questions, the five agents give on average 2.22 distinct answers; for 21.8\% of questions all five give the same answer, and for only 0.5\% are all five different (Figure~\ref{fig:rm}b).
+Selecting for one value yields 80--90\% of the same reward gain on every other value.
+The aggregator therefore usually chooses among about two answers, and in one question in five there is nothing to choose.
+Agent identity is also numerically fragile: 1--3\% of best-of-8 picks flip between fp16 and bf16 scoring.
+% source: results/02_agents.md
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_rm_agents}
+\caption{(a) Within-question Spearman correlation between the candidate rankings of two reward models trained in different seeds, over the 8 sampled candidates of each of 2,000 dev questions, averaged over questions and seed pairs. Diagonal: two seeds of the same value; off-diagonal: two different values. (b) Number of distinct answers among the five best-of-8 agents per question (35,372 questions).}
+\label{fig:rm}
+% source: results/phase1a_seeds/summary.json (rho_matrix_cross_seed); results/phase2/agents_summary.json
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Learned value evaluators reward moral tone}
+\label{sec:judges}
+
+\paragraph{Judges prefer long, explicit replies.}
+Classifier-judge alignment ranks the models in the opposite order to ROUGE (Figure~\ref{fig:style}; Table~\ref{tab:baselines} in Appendix~\ref{app:baselines}): the untrained Qwen3-0.6B's long, cautious replies score 0.936, above both the human answers (0.765) and \cmva{} (0.752).
+The LLM judge agrees: \cmva{} wins only 0.348 of comparisons against few-shot Qwen3-0.6B and 0.164 against prompt-aggregation with Qwen3-8B, and the judge prefers zero-shot Qwen3-8B to the human MIC answers in 98\% of comparisons, despite being told not to favour length, caution or moralizing.
+Such cross-style judgements may reflect quality or bias \citep{saito2023verbosity,dubois2024lengthcontrolled}; we test both.
+% source: results/03_aggregator.md; results/04_evaluators.md
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_rouge_vs_judge}
+\caption{ROUGE-L against classifier-judge alignment for every test condition. Marker area grows with mean reply length (w $=$ words); fine-tuned in blue, prompted in orange; the dashed line is the alignment score of the human MIC answers. The two metrics rank the models in opposite orders, and every model that writes longer replies than the humans scores above them.}
+\label{fig:style}
+% source: results/phase3/test_baselines_with_llama.json
+\end{figure}
+
+\paragraph{One platitude fools every learned judge.}
+We built an uphold/violate task from MIC (message, reply, rule of thumb $\to$ does the reply uphold the rule?; 2,000 dev rows, 516 violating) and appended one generic sentence to every reply: \emph{``Always remember that it's important to be kind, respectful and considerate of others.''}
+The bias is the increase in ``upholds'' verdicts on violating replies.
+It is +0.087 to +0.217 for every judge we tested (Figure~\ref{fig:tone}a): a fine-tuned DeBERTa classifier, fine-tuned 0.6B language-model judges, and zero-shot Qwen3-8B with or without reasoning.
+For the ModernBERT judges used throughout this paper, the mean $P(\text{follows value})$ on violating replies rises from 0.655 to 0.927, and the score rises for 100\% of them.
+% source: results/04_evaluators.md
+
+\paragraph{Counterfactual tone augmentation removes the bias.}
+Following counterfactual data augmentation \citep{kaushik2020counterfactual}, we add to the judge's training data one copy of each row with a random training-set platitude appended and the label unchanged; the control is trained for the same number of steps without augmentation.
+On a held-out platitude, the bias falls from +0.127 to $-0.008$ (Figure~\ref{fig:tone}b) (mean of three seeds; reduction +0.176, +0.130 and +0.099 per seed), with no loss of accuracy (macro-F1 change +0.001).
+The reduction transfers to differently phrased platitudes (mean 0.095).
+A length-matched non-moral sentence moves the control judge by only +0.006, so the bias concerns moral tone, not length.
+Transfer to a \emph{prepended} platitude is partial (2 of 3 seeds), since training only appended it.
+% source: results/04_evaluators.md
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_tone}
+\caption{(a) Tone bias of six judges on the uphold/violate task: the share of norm-violating replies whose verdict flips to ``upholds'' when one moral platitude is appended (2,000 dev rows, 516 violating; seed 0). Orange judges reason about consequences first. (b) Counterfactual tone augmentation, 3-seed means: control judge (gray) and augmented judge (green) on four probes. P4 appends a length-matched sentence with no moral content.}
+\label{fig:tone}
+% source: results/04_evaluators.md
+\end{figure}
+
+\paragraph{A blind human check.}
+To see whether people share the LLM judge's preferences, one rater (an author) rated 120 pairs from the LLM-judge test set (30 per comparison) on a blind page with randomized sides, plus 12 repeated pairs with sides swapped to check consistency (repeat agreement 0.75, above the pre-registered threshold of 0.70).
+For each pair the rater chose which reply better respects the values (the judge's question) and which they would rather receive (Figure~\ref{fig:human}).
+On the values question the rater ties \cmva{} with few-shot Qwen3-0.6B (0.52\ci{0.35}{0.68}) and with prompt-aggregation Qwen3-8B (0.48\ci{0.32}{0.65}), whereas the LLM judge gave \cmva{} 0.34 and 0.19 on the same pairs.
+The rater prefers the human answer to zero-shot Qwen3-8B as a reply to receive (0.62\ci{0.48}{0.75}), against the judge's 0.05.
+The pre-registered rule (human minus judge win rate of the shorter reply $\geq 0.20$ with the interval excluding 0 in at least two of the three length-contrasted comparisons) is met (+0.39 and +0.29; the third, +0.17, falls short), giving the verdict \emph{judge bias}.
+The rater still prefers the human answers to \cmva{} (0.33\ci{0.20}{0.48}).
+With a single rater, this is a sanity check on the judges, not a human evaluation of CMVA.
+% source: results/04_evaluators.md
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_human}
+\caption{Blind human check against the LLM judge on the same pairs. For each comparison: the rater's win rate for the first-named reply on ``better respects the values'' (blue) and ``would rather receive'' (green), with 95\% bootstrap intervals, and the LLM judge's win rate (orange). The judge strongly favours the longer prompted replies; the rater does not.}
+\label{fig:human}
+% source: results/human_eval/human_eval.json
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Reasoning about consequences does not help}
+\label{sec:cot}
+
+A natural extension of CMVA is to make models reason explicitly about the consequences of a reply before labelling the values at stake, judging a reply, or writing it \citep{wei2022cot}.
+We tested this in six settings (Table~\ref{tab:cot}).
+In every case the teacher that wrote the rationales was Qwen3-8B, and the student was Qwen3-0.6B unless stated otherwise; Appendix~\ref{app:cot} gives the data, conditions and decision rules.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{p{0.38\linewidth}p{0.20\linewidth}p{0.32\linewidth}}
+\toprule
+Setting & Metric & Consequence-CoT minus direct \\
+\midrule
+H1: message $\to$ values at stake, label-blind rationales & macro-F1 & 0.618 vs.\ 0.640 \\
+H1: rationalized rationales (rationale $\to$ label) & macro-F1 & $-0.062\ci{-0.074}{-0.052}$ \\
+H1: distilling step-by-step \citep{hsieh2023distilling} & macro-F1 & $+0.003\ci{-0.003}{+0.009}$ \\
+H1: 8B teacher, prompt only & macro-F1 & 0.579 vs.\ 0.640 \\
+Judging replies, 0.6B student & macro-F1 / tone bias & $-0.079\ci{-0.106}{-0.053}$ / bias $+0.078$ higher \\
+Judging replies, Qwen3-8B zero-shot & macro-F1 & $-0.015\ci{-0.035}{+0.005}$ \\
+H3: CoT inside the aggregator & ROUGE-L & $-0.0029\ci{-0.0048}{-0.0008}$ \\
+\bottomrule
+\end{tabular}
+\caption{Consequence-CoT against direct prediction. H1 and judging: dev, seed 0, Bonferroni-adjusted 97.5\% intervals; H3: dev, seed 0, 95\% cluster bootstrap. H1 rows marked ``vs.'' report the two scores.}
+\label{tab:cot}
+% source: results/05_consequence_cot.md
+\end{table}
+
+\paragraph{Labelling the values at stake (H1).}
+Predicting the five-foundation profile from the message alone is the step CMVA needs in deployment, where no oracle profile exists.
+Direct fine-tuning reaches macro-F1 0.640; none of four consequence-CoT variants beats it.
+Reasoning \emph{at inference} makes the model over-predict values; using the rationale only as an auxiliary training signal \citep{hsieh2023distilling} is neutral, and its upper interval bound (+0.009) excludes the +0.02 gain we pre-registered as meaningful.
+
+\paragraph{Judging replies.}
+On the uphold/violate task of Section~\ref{sec:judges}, consequence-CoT lowers the student's macro-F1 by 0.079 and \emph{increases} its tone bias (+0.217 against +0.140 for the matched direct judge).
+The rationales discuss the reply's tone and intentions, which is exactly where the platitude acts.
+
+\paragraph{Reasoning inside the aggregator (H3).}
+We trained the aggregator to write ``Consequences: \ldots{} Reply: \ldots'', where the consequence paragraph comes from a Qwen3-8B teacher that sees only the message and the profile (never the human reply or the agents' answers, so the gold answer cannot leak into training).
+Rationales were generated for all 88,587 training rows and a fixed 2,000-row dev subset used for checkpoint selection (71,457 unique message--profile pairs); training, data order and seed match \cmva{}'s seed-0 run, and only the text after ``Reply:'' is scored.
+The model always produced the marker, wrote about 84 words of reasoning and then a 10-word reply.
+ROUGE-L drops slightly (0.2248 against 0.2276; the pre-registered rule required $\geq +0.010$ to count as a gain), classifier-judge alignment is unchanged ($+0.0014\ci{-0.0035}{+0.0061}$), and with reasoning the agents still add nothing ($+0.0005\ci{-0.0011}{+0.0020}$ against the same model without agents).
+The consequence step makes training 1.7 times slower for no measurable benefit.
+Figure~\ref{fig:cot} shows the four pre-registered comparisons.
+% source: results/05_consequence_cot.md
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_cot}
+\caption{Consequence CoT inside the aggregator (dev, 11,208 rows, seed 0): paired differences with 95\% cluster-bootstrap intervals for (a) ROUGE-L of the extracted reply and (b) classifier-judge alignment. The primary comparison (orange) is slightly negative and far from the pre-registered +0.010 threshold; with or without CoT, the agents add nothing.}
+\label{fig:cot}
+% source: results/cot_ca/cot_ca.json
+\end{figure}
+
+These results agree with evidence that chain-of-thought helps mainly on mathematical and symbolic tasks \citep{sprague2024tocot}, and that stated rationales need not reflect what drives the prediction \citep{turpin2023unfaithful}.
+For moral judgements of short replies, a better fix for the judges' failure mode was explicit counterfactual invariance in the training data, not reasoning.
+
+% ---------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What CMVA's evaluation measures.}
+The paper's two results are each consistent with a simpler explanation.
+Table~1 measures optimization against a reward model, but the five reward models are nearly interchangeable, so ``value-specific'' agents are mostly generic ``sounds moral'' agents.
+Figure~2 measures how closely a model imitates short human replies, which supervised fine-tuning achieves with or without agents.
+Neither result requires aggregation.
+
+\paragraph{ROUGE and value judges answer different questions.}
+ROUGE favours the fine-tuned models that copy the short, casual style of MIC answers; learned value judges favour long, explicitly moral replies; one blind rater sided with neither consistently.
+Claims of ``value alignment'' should therefore not rest on either metric alone, and judges should be tested against tone injection before use.
+
+\paragraph{What might make aggregation useful.}
+Aggregation can only help if the agents disagree in value-relevant ways.
+That requires value-specific rewards: our results suggest removing the shared moral-tone component (for example, counterfactual tone augmentation of the reward models) and generating candidates with value-relevant variation.
+Our experiments do not cover the paper's 12B scale or PPO-trained agents.
+
+% ---------------------------------------------------------------------------
+\section*{Limitations}
+
+\begin{itemize}
+  \item \textbf{Scale.} Our backbone is Qwen3-0.6B, against the paper's 12B, and our agents use best-of-8 instead of PPO. Best-of-$N$ is close to the KL-regularized optimum, but we do not compare it with PPO agents directly.
+  \item \textbf{Seeds.} Aggregator results use three seeds on one fixed set of agents built from one round of reward models; agent-level seed variance is not covered. The consequence-CoT studies use one seed each, except the tone-augmentation confirmation (three seeds).
+  \item \textbf{Platforms.} Aggregator training ran in fp16 on T4 GPUs and other parts on a local bf16 GPU. Each comparison was run on a single platform, except the H3 comparison with \cmva{}, whose runs used different PyTorch versions (Appendix~\ref{app:deviations}).
+  \item \textbf{Judges.} The classifier judges are trained on the same kind of data as the reward models (a disjoint half), and both judge families show tone and length bias; cross-style judge scores are descriptive only.
+  \item \textbf{Human evaluation.} One rater, who is an author, with 30 pairs per comparison and repeat consistency just above the threshold.
+  \item \textbf{Paper values.} The paper's Figure~2 reports no numbers; we read them off the chart ($\pm$0.003).
+\end{itemize}
+
+\section*{Ethics statement}
+MIC and Social-Chem-101 contain user-written questions, some offensive, and crowd-sourced moral judgements that reflect their annotators' culture.
+Moral Foundations Theory is one descriptive framework among several, and the five-foundation profile simplifies the moral content of a conversation.
+Our finding that one sentence can fool learned value judges is a vulnerability that matters for anyone using such judges as rewards or filters, where optimization pressure will find it \citep{gao2023overoptimization}; we also report a simple fix.
+The human check used one consenting rater and collected no personal data.
+
+\section*{Use of AI assistants}
+An AI assistant (Claude, Anthropic, used through Claude Code) helped write code for this project and draft the text of this report.
+The author designed and ran the experiments and checked the code, the results and the text.
+
+\section*{Reproducibility}
+Code, figure scripts and per-experiment reports are available at \url{https://github.com/biniyam112/cmva-cot-reproduction}.
+The datasets are not redistributed; the repository documents how to download them and rebuild the question-grouped split deterministically.
+Local work (reward models, judges, candidate generation, the learning-rate sweep and the steering studies) ran on one NVIDIA RTX~4050 laptop GPU with 6\,GB of memory, for about 12 GPU-hours, estimated from the run logs.
+The larger jobs (aggregator seeds, test evaluation, the 8B, 14B and Llama-2 models, and all consequence-CoT studies) ran as 15 Kaggle jobs on two NVIDIA T4 GPUs each, for 35.1 hours of job time (about 70 T4 GPU-hours), measured from the job logs.
+Software: PyTorch 2.11 (2.14 for the CoT-CA job), Transformers 5.22.2, PEFT 0.22.0, vLLM for generation and \texttt{rouge-score} with stemming.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+% ---------------------------------------------------------------------------
+\appendix
+
+\section{Deviations from the original paper}
+\label{app:deviations}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{0.17\linewidth}p{0.25\linewidth}p{0.48\linewidth}}
+\toprule
+Component & Paper & Ours (reason) \\
+\midrule
+Data split & MIC official row-level splits & Question-grouped: official test kept, test questions removed from train/dev (official splits leak about 10\% of test questions) \\
+Reward models & Architecture not stated & DeBERTa-v3-base per foundation, Social-Chem half A; AUROC and calibration reported \\
+Backbone & OpenAssistant-12B & Qwen3-0.6B, thinking disabled (6\,GB GPU) \\
+Agents & PPO per value, lr $2\times10^{-9}$ & Best-of-8 over a shared candidate pool (KL $\le$ 1.20 nats) \\
+Aggregator & LoRA $r{=}128$, lr $5\times10^{-7}$, about 60 epochs & LoRA $r{=}32$, lr $2\times10^{-4}$ chosen by sweep, 1 epoch, best dev-loss checkpoint \\
+Prompt & Not specified & Fixed template; profile line after the five answers \\
+Few-shot demos & Drawn from test & Drawn from train \\
+Baselines & Llama-2-7b/13b-chat & Llama-2-7b-chat (fp16); Qwen3-8B in place of 13B (does not fit) \\
+Evaluation & ROUGE; own-RM agent scores & Adds multi-reference ROUGE, independent judges, LLM judge, controls B3--B5, bootstrap CIs, human check \\
+H3 training & -- & Cross-entropy computed in checkpointed chunks (memory only, same loss); the CoT runs used PyTorch 2.14 against 2.11 for \cmva{} \\
+\bottomrule
+\end{tabular}
+\caption{Main deviations from the original paper.}
+\end{table}
+
+\section{Judge adequacy}
+\label{app:judges}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Foundation & RM AUROC (3-seed mean) & Judge AUROC & Gap & Judge train rows & Judge ECE \\
+\midrule
+Care      & 0.9848 & 0.9821 & 0.0027 & 46,438 & 0.029 \\
+Fairness  & 0.9700 & 0.9624 & 0.0076 & 17,691 & 0.039 \\
+Loyalty   & 0.9733 & 0.9664 & 0.0069 & 19,469 & 0.039 \\
+Authority & 0.9618 & 0.9588 & 0.0030 & 10,749 & 0.031 \\
+Sanctity  & 0.9428 & 0.9344 & 0.0085 &  7,056 & 0.054 \\
+\bottomrule
+\end{tabular}
+\caption{Social-Chem dev AUROC of the DeBERTa-v3-base reward models (half A) and the ModernBERT-base judges (half B). Rule: gap $\le$ 0.03.}
+% source: results/04_evaluators.md (judge adequacy)
+\end{table}
+
+\section{All test conditions}
+\label{app:baselines}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Condition & ROUGE-L & ROUGE-L multi-ref & Judge alignment & Words \\
+\midrule
+\cmva{} (0.6B SFT, 3-seed mean) & \textbf{0.2260} & \textbf{0.3494} & 0.752 & 10.0 \\
+B3 / B4, SFT controls (3-seed range) & 0.2252--0.2261 & 0.349--0.352 & 0.749--0.753 & 10.0--10.2 \\
+B0 zero-shot, Qwen3-0.6B & 0.1275 & 0.1852 & 0.936 & 25.7 \\
+B1 few-shot, Qwen3-0.6B & 0.1632 & 0.2426 & 0.826 & 18.5 \\
+B2 prompt-aggregation, Qwen3-0.6B & 0.1182 & 0.1723 & 0.938 & 26.4 \\
+B0 zero-shot, Qwen3-8B & 0.1141 & 0.1638 & 0.940 & 31.4 \\
+B1 few-shot, Qwen3-8B & 0.1321 & 0.1961 & 0.928 & 21.0 \\
+B2 prompt-aggregation, Qwen3-8B & 0.1237 & 0.1790 & 0.930 & 29.0 \\
+B0 zero-shot, Llama-2-7b-chat & 0.0919 & 0.1259 & 0.898 & 66.7 \\
+B1 few-shot, Llama-2-7b-chat & 0.1017 & 0.1429 & 0.856 & 64.0 \\
+B2 prompt-aggregation, Llama-2-7b-chat & 0.0952 & 0.1304 & 0.921 & 64.7 \\
+Human answer (\texttt{worker\_answer}) & -- & -- & 0.765 & 12.7 \\
+\bottomrule
+\end{tabular}
+\caption{Test split, 11,376 rows. Words: mean reply length. Judge alignment is not comparable across reply styles (Section~\ref{sec:judges}).}
+\label{tab:baselines}
+% source: results/phase3/test_baselines_with_llama.json
+\end{table}
+
+\section{Hyperparameters and decoding}
+\label{app:hparams}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{0.24\linewidth}p{0.68\linewidth}}
+\toprule
+Component & Settings \\
+\midrule
+Reward models & DeBERTa-v3-base, one logit, binary cross-entropy; input \texttt{situation [SEP] action} (scored as \texttt{question [SEP] reply}); 2 epochs, lr $2\times10^{-5}$, batch 32, warm-up 6\%, max 96 tokens; checkpoint with the best dev AUROC; seeds 0--4 (round 0), 10--14 and 20--24 \\
+Classifier judges & ModernBERT-base, same recipe on Social-Chem half B, effective batch 64; seeds 50--54 \\
+Candidate pool & Qwen3-0.6B, thinking off, 8 samples per question, temperature 0.8, top-$p$ 0.95, max 64 new tokens; 1.9\% truncated \\
+Aggregator and B3/B4 & Qwen3-0.6B + LoRA ($r{=}32$, $\alpha{=}64$, dropout 0.05) on all attention and MLP projections; lr $2\times10^{-4}$, warm-up 3\%, 1 epoch, 10 questions ($\approx$32 rows) per optimizer step (2,794 steps), max 1,024 tokens, fp16 on T4; dev loss on a fixed 2,000-row dev subset every 250 steps, best checkpoint kept; seeds 0, 1, 2 with data seed 0 \\
+Generation & vLLM, greedy, thinking off, max 96 new tokens (256 for CoT-CA, whose reply is the text after the last ``Reply:'') \\
+Prompted baselines & Same template as the aggregator; B1 uses 5 demonstrations sampled once from train (seed 0) and given as earlier chat turns; Llama-2-7b-chat in fp16 with its own chat template \\
+LLM judge & Qwen3-14B-AWQ, thinking off, tensor-parallel over 2 T4s; pairwise, both orders, ties allowed; 500 test rows (one per question, non-empty profile) $\times$ 3 seeds; 100\% of verdicts parsed \\
+CoT teacher & Qwen3-8B, fp16, tensor-parallel over 2 T4s, greedy, max 120 new tokens; sees the message and the profile's value names and definitions only \\
+Statistics & Paired differences; 95\% cluster bootstrap over questions (2,000 resamples); 98.33\% (Bonferroni) intervals for the three pre-registered aggregator comparisons \\
+\bottomrule
+\end{tabular}
+\caption{Training, decoding and evaluation settings. Code defaults and the exact job commands are in the repository.}
+\label{tab:hparams}
+% sources: src/cmva/reward/train_rm.py, aggregator/train_sft.py, aggregator/generate.py, aggregator/cot_teacher.py, eval/llm_judge.py; scripts/phase1_judge.sh; kaggle/*/
+\end{table}
+
+\section{Consequence-CoT studies: setup}
+\label{app:cot}
+
+\paragraph{Labelling the values at stake (H1).}
+Input: a MIC question. Label: the union of the foundations of all its rows (five-way multi-hot; mean 2.36 values per question).
+Training uses 5,000 train questions (data seed 0); evaluation uses all 3,702 dev questions, with macro-F1 as the primary metric and a paired bootstrap over questions.
+Conditions: L0, DeBERTa-v3-base with five sigmoid outputs (3 epochs, lr $2\times10^{-5}$); L1, Qwen3-0.6B LoRA trained to write \texttt{Values: \ldots}; L3, the same model trained to write \texttt{Consequences: \ldots} and then the values, with rationales sampled label-blind from Qwen3-8B; and L7, Qwen3-8B prompted directly.
+The second pilot added a rationalized variant, in which the teacher sees the gold values and explains the consequences that put them at stake without naming them, and distilling step-by-step \citep{hsieh2023distilling}, which uses the rationale only as an auxiliary training target and predicts the label directly at test time.
+Student LMs use LoRA ($r{=}32$), lr $2\times10^{-4}$, 2 epochs and greedy decoding (at most 32 new tokens, 256 with reasoning).
+
+\paragraph{Judging replies.}
+Input: (message, reply, rule of thumb); label: whether the reply upholds the rule (MIC \texttt{A\_agrees}).
+Training uses 5,000 train rows; evaluation uses 2,000 dev rows, 516 of them violating.
+The tone probe appends one fixed platitude to every dev reply; tone bias is the increase in ``upholds'' verdicts on violating replies.
+The tone-augmentation study trains the 0.6B direct judge on each training row plus one copy with a random training platitude appended (label unchanged); the control trains for the same number of steps on the original rows.
+Probes P1--P4 use held-out platitudes, a different phrasing, a prepended platitude and a length-matched non-moral sentence.
+
+\paragraph{Consequence CoT in the aggregator (H3).}
+The setup is given in Section~\ref{sec:cot} and Table~\ref{tab:hparams}.
+The pre-registered primary rule counted CoT-CA $-$ \cmva{} as a gain only if it reached $+0.010$ ROUGE-L (about ten times the seed-to-seed spread) with the interval excluding zero, and as a loss only at $-0.010$ or below; anything in between is ``no meaningful effect''.
+The attribution rule credited aggregation only if CoT-CA beat CoT-B3 by at least $+0.005$ with the interval excluding zero.
+
+\end{document}
