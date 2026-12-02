@@ -23,7 +23,7 @@
 \newcommand{\cmva}{CMVA-GS}
 \newcommand{\ci}[2]{\,[#1,\,#2]}
 
-\title{Aggregation or Fine-Tuning?\\A Controlled Small-Scale Reproduction of Contextual Moral Value Alignment}
+\title{Controlled Small-Scale Reproduction of Contextual Moral Value Alignment with CoT}
 \author{Biniyam Zergaw\\Fordham University\\[4pt]
 \small Final project, CISC-6210-L01 Natural Language Processing, Fall 2026}
 \date{December 2026}
@@ -55,11 +55,11 @@ The agent evaluation is circular (each agent is scored by its own training rewar
 We reproduce CMVA at a scale that fits a 6\,GB laptop GPU and a free cloud allocation, and we test the mechanism directly.
 Our contributions:
 \begin{enumerate}
-  \item \textbf{Reproduction.} On a leak-free split, both headline results reproduce in direction: agents reach 93--98\% on their own reward (paper: 92--99\%), and \cmva{} beats every prompted baseline on ROUGE (\S\ref{sec:repro}).
-  \item \textbf{Controls.} Supervised fine-tuning \emph{without} the agents, or \emph{without} the profile, matches \cmva{} on ROUGE, on five classifier judges and on an LLM judge, over three seeds on dev and on a single, pre-registered pass over test. The ROUGE gain comes from fine-tuning, not from aggregation (\S\ref{sec:controls}).
-  \item \textbf{Diagnosis.} The paper's reward-model recipe does not yield value-specific rewards: five value reward models agree 93\% as much as two seeds of one model, and the agents give 2.2 distinct answers out of 5 (\S\ref{sec:why}).
-  \item \textbf{Evaluators.} Learned value judges reward moral tone: one appended platitude raises a classifier judge's score for 100\% of norm-violating replies. Counterfactual tone augmentation removes the bias (three seeds), and a blind human check sides against the LLM judge's preference for long replies (\S\ref{sec:judges}).
-  \item \textbf{Consequence reasoning.} Chain-of-thought about consequences, before labelling values, judging replies or writing the aggregated reply, never helped in six settings (\S\ref{sec:cot}).
+  \item \textbf{Reproduction.} On a leak-free split, both headline results reproduce in direction: agents reach 93--98\% on their own reward (paper: 92--99\%), and \cmva{} beats every prompted baseline on ROUGE (Section~\ref{sec:repro}).
+  \item \textbf{Controls.} Supervised fine-tuning \emph{without} the agents, or \emph{without} the profile, matches \cmva{} on ROUGE, on five classifier judges and on an LLM judge, over three seeds on dev and on a single, pre-registered pass over test. The ROUGE gain comes from fine-tuning, not from aggregation (Section~\ref{sec:controls}).
+  \item \textbf{Diagnosis.} The paper's reward-model recipe does not yield value-specific rewards: five value reward models agree 93\% as much as two seeds of one model, and the agents give 2.2 distinct answers out of 5 (Section~\ref{sec:why}).
+  \item \textbf{Evaluators.} Learned value judges reward moral tone: one appended platitude raises a classifier judge's score for 100\% of norm-violating replies. Counterfactual tone augmentation removes the bias (three seeds), and a blind human check sides against the LLM judge's preference for long replies (Section~\ref{sec:judges}).
+  \item \textbf{Consequence reasoning.} Chain-of-thought about consequences, before labelling values, judging replies or writing the aggregated reply, never helped in six settings (Section~\ref{sec:cot}).
 \end{enumerate}
 Decision rules for the main analyses were fixed in writing before the corresponding runs; analyses decided after seeing earlier results are labelled exploratory.
 
@@ -395,6 +395,12 @@ Figure~\ref{fig:cot} shows the four pre-registered comparisons.
 These results agree with evidence that chain-of-thought helps mainly on mathematical and symbolic tasks \citep{sprague2024tocot}, and that stated rationales need not reflect what drives the prediction \citep{turpin2023unfaithful}.
 For moral judgements of short replies, a better fix for the judges' failure mode was explicit counterfactual invariance in the training data, not reasoning.
 
+\paragraph{Why the rationales are label-blind.}
+A chain-of-thought target built from gold information, for example one that states the gold value and verdict or restates the input before the reply, can raise overlap metrics such as ROUGE through extra label supervision or copying rather than through reasoning.
+We therefore had a teacher write the rationales without seeing the target, and scored only the final answer.
+The one variant whose teacher saw the gold labels (rationalized rationales in H1) was worse than direct prediction.
+A gain from label-derived rationales would need a control that keeps the labels and drops the consequence text.
+
 % ---------------------------------------------------------------------------
 \section{Discussion}
 \label{sec:discussion}
@@ -423,6 +429,7 @@ Our experiments do not cover the paper's 12B scale or PPO-trained agents.
   \item \textbf{Platforms.} Aggregator training ran in fp16 on T4 GPUs and other parts on a local bf16 GPU. Each comparison was run on a single platform, except the H3 comparison with \cmva{}, whose runs used different PyTorch versions (Appendix~\ref{app:deviations}).
   \item \textbf{Judges.} The classifier judges are trained on the same kind of data as the reward models (a disjoint half), and both judge families show tone and length bias; cross-style judge scores are descriptive only.
   \item \textbf{Human evaluation.} One rater, who is an author, with 30 pairs per comparison and repeat consistency just above the threshold.
+  \item \textbf{Consequence CoT.} We tested free-form, label-blind rationales on MIC with Qwen3 models. Rationales built from templates or gold labels, other tasks such as rule-of-thumb generation, and other backbones are not covered.
   \item \textbf{Paper values.} The paper's Figure~2 reports no numbers; we read them off the chart ($\pm$0.003).
 \end{itemize}
 
@@ -433,14 +440,13 @@ Our finding that one sentence can fool learned value judges is a vulnerability t
 The human check used one consenting rater and collected no personal data.
 
 \section*{Use of AI assistants}
-An AI assistant (Claude, Anthropic, used through Claude Code) helped write code for this project and draft the text of this report.
+AI assistance was used to write code for this project and draft the text of this report.
 The author designed and ran the experiments and checked the code, the results and the text.
 
 \section*{Reproducibility}
 Code, figure scripts and per-experiment reports are available at \url{https://github.com/biniyam112/cmva-cot-reproduction}.
 The datasets are not redistributed; the repository documents how to download them and rebuild the question-grouped split deterministically.
-Local work (reward models, judges, candidate generation, the learning-rate sweep and the steering studies) ran on one NVIDIA RTX~4050 laptop GPU with 6\,GB of memory, for about 12 GPU-hours, estimated from the run logs.
-The larger jobs (aggregator seeds, test evaluation, the 8B, 14B and Llama-2 models, and all consequence-CoT studies) ran as 15 Kaggle jobs on two NVIDIA T4 GPUs each, for 35.1 hours of job time (about 70 T4 GPU-hours), measured from the job logs.
+The larger jobs (aggregator seeds, test evaluation, the 8B, 14B and Llama-2 models, and all consequence-CoT studies) ran as 15 Kaggle jobs on two NVIDIA T4 GPUs each.
 Software: PyTorch 2.11 (2.14 for the CoT-CA job), Transformers 5.22.2, PEFT 0.22.0, vLLM for generation and \texttt{rouge-score} with stemming.
 
 \bibliographystyle{plainnat}
