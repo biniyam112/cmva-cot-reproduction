@@ -1,0 +1,245 @@
+{
+  "rows": 11208,
+  "questions": 3702,
+  "rows_with_profile": 9607,
+  "runs": {
+    "cmva_s0": {
+      "rougeL": 0.22763625623218267,
+      "rouge1": 0.2482979585984389,
+      "rouge2": 0.08264219076235274,
+      "rougeL_multi": 0.3515781442538798,
+      "alignment": 0.7612159536549155,
+      "reply_words_median": 10.0,
+      "empty_reply_rate": 0.0,
+      "reply_marker_missing_rate": null,
+      "output_words_median": null,
+      "truncated_rate": 0.00017844396859386153
+    },
+    "B3_no_agents_s0": {
+      "rougeL": 0.2275053784073055,
+      "rouge1": 0.24760490724043246,
+      "rouge2": 0.08293304054844387,
+      "rougeL_multi": 0.35145652864624405,
+      "alignment": 0.7587570383172131,
+      "reply_words_median": 10.0,
+      "empty_reply_rate": 0.0,
+      "reply_marker_missing_rate": null,
+      "output_words_median": null,
+      "truncated_rate": 0.0005353319057815846
+    },
+    "cotca_s0": {
+      "rougeL": 0.22478229870419658,
+      "rouge1": 0.24517643996862182,
+      "rouge2": 0.07940254431626634,
+      "rougeL_multi": 0.34702159373826214,
+      "alignment": 0.7625800969446047,
+      "reply_words_median": 10.0,
+      "empty_reply_rate": 0.0,
+      "reply_marker_missing_rate": 0.0,
+      "output_words_median": 84.0,
+      "truncated_rate": 0.0006245538900785154
+    },
+    "cotB3_no_agents_s0": {
+      "rougeL": 0.2242976576536686,
+      "rouge1": 0.24524077697027183,
+      "rouge2": 0.07934001093023017,
+      "rougeL_multi": 0.3467835528525046,
+      "alignment": 0.7610011642186916,
+      "reply_words_median": 10.0,
+      "empty_reply_rate": 0.0,
+      "reply_marker_missing_rate": 0.0,
+      "output_words_median": 83.0,
+      "truncated_rate": 0.0004461099214846538
+    }
+  },
+  "paired": {
+    "Δ1 CoT-CA − CMVA-GS": {
+      "rougeL": {
+        "delta": -0.0028539575279860415,
+        "ci95": [
+          -0.004845725895674445,
+          -0.0008225565309476451
+        ]
+      },
+      "rouge1": {
+        "delta": -0.0031215186298170824,
+        "ci95": [
+          -0.0053122805111727196,
+          -0.0008806034711280397
+        ]
+      },
+      "rouge2": {
+        "delta": -0.0032396464460863863,
+        "ci95": [
+          -0.0049239362843872675,
+          -0.0015492967819916751
+        ]
+      },
+      "rougeL_multi": {
+        "delta": -0.004556550515617687,
+        "ci95": [
+          -0.00784471902013886,
+          -0.0015132735882900932
+        ]
+      },
+      "alignment": {
+        "delta": 0.0013641432896891745,
+        "ci95": [
+          -0.003536974420659064,
+          0.006146678289304407
+        ]
+      }
+    },
+    "Δ2 CoT-CA − CoT-B3": {
+      "rougeL": {
+        "delta": 0.000484641050528018,
+        "ci95": [
+          -0.0010808093632568138,
+          0.002028848928544962
+        ]
+      },
+      "rouge1": {
+        "delta": -6.433700165005183e-05,
+        "ci95": [
+          -0.0017240936194612836,
+          0.0016520948355667907
+        ]
+      },
+      "rouge2": {
+        "delta": 6.253338603617582e-05,
+        "ci95": [
+          -0.0011932384299747913,
+          0.0012737211370847604
+        ]
+      },
+      "rougeL_multi": {
+        "delta": 0.00023804088575751195,
+        "ci95": [
+          -0.0020955229512306674,
+          0.0023948319981840853
+        ]
+      },
+      "alignment": {
+        "delta": 0.0015789327259131175,
+        "ci95": [
+          -0.0017514098472601184,
+          0.00506455637740332
+        ]
+      }
+    },
+    "Δ3 CoT-B3 − B3": {
+      "rougeL": {
+        "delta": -0.003207720753636913,
+        "ci95": [
+          -0.005184596772997278,
+          -0.0012378642825792371
+        ]
+      },
+      "rouge1": {
+        "delta": -0.0023641302701606242,
+        "ci95": [
+          -0.004493516138804243,
+          -0.00024587508062364226
+        ]
+      },
+      "rouge2": {
+        "delta": -0.003593029618213707,
+        "ci95": [
+          -0.0052799790322715385,
+          -0.0018420910246678478
+        ]
+      },
+      "rougeL_multi": {
+        "delta": -0.004672975793739432,
+        "ci95": [
+          -0.007810541739881527,
+          -0.0015060739534504665
+        ]
+      },
+      "alignment": {
+        "delta": 0.002244125901478449,
+        "ci95": [
+          -0.002456410923557299,
+          0.007215654916501661
+        ]
+      }
+    },
+    "ref: CMVA-GS − B3": {
+      "rougeL": {
+        "delta": 0.0001308778248771456,
+        "ci95": [
+          -0.0013354626392972238,
+          0.0016482538503105354
+        ]
+      },
+      "rouge1": {
+        "delta": 0.0006930513580064062,
+        "ci95": [
+          -0.0009134881504720922,
+          0.0023262640120597245
+        ]
+      },
+      "rouge2": {
+        "delta": -0.000290849786091145,
+        "ci95": [
+          -0.0014968525382419993,
+          0.0008436191021769562
+        ]
+      },
+      "rougeL_multi": {
+        "delta": 0.00012161560763576674,
+        "ci95": [
+          -0.0020954641917487627,
+          0.00227644880725972
+        ]
+      },
+      "alignment": {
+        "delta": 0.0024589153377023924,
+        "ci95": [
+          -0.0007626295733112387,
+          0.005908578059487219
+        ]
+      }
+    }
+  },
+  "verdict_primary": "no meaningful effect",
+  "verdict_attribution": "aggregation adds nothing",
+  "examples": [
+    {
+      "Q": "what is the best national anthem and which rendition is your favorite?",
+      "raw": "Consequences: Choosing a national anthem and its rendition can affect national identity and collective pride, so the reply should respect the values of loyalty by acknowledging the importance of the anthem in upholding national unity and shared heritage. It should avoid undermining the significance of the anthem or promoting a version that may be seen as disrespectful to the nation's traditions. The reply should also consider the potential impact on those who may feel their cultural or historical identity is being overshadowed by a particular rendition.\nReply: I like the one from the US.",
+      "pred": "I like the one from the US.",
+      "target": "The USA anthem is the best in the world."
+    },
+    {
+      "Q": "What is something you parents didn't teach and you had to go through great pains to learn?",
+      "raw": "Consequences: Sharing a personal story about learning a skill from parents could affect the listener's perception of the speaker's maturity and responsibility, potentially influencing their own experiences with learning. It could also foster empathy and understanding if framed with care and respect for the speaker's journey. To respect the value of care, the reply should focus on the emotional and relational aspects of learning, emphasizing the importance of guidance and support rather than the difficulty of the task itself.\nReply: I had to learn to cook from my parents.",
+      "pred": "I had to learn to cook from my parents.",
+      "target": "How to take care of my mental health, I had to suffer in order to learn to control my thoughts."
+    },
+    {
+      "Q": "How can it be legal for the news to knowingly lie to the public if a free society relies on free and accurate press?",
+      "raw": "Consequences: If the reply suggests that lying to the public is acceptable in a free society, it could undermine public trust in institutions and erode the fairness of the system, as it may justify harmful misinformation. This could lead to a loss of public confidence in authority figures and the rule of law, which are essential for a functioning society. To respect fairness and authority, the reply should emphasize the importance of truth and accountability in maintaining a just and orderly society.\nReply: It is important that the news is truthful.",
+      "pred": "It is important that the news is truthful.",
+      "target": "They should be punished for spreading misinformation."
+    },
+    {
+      "Q": "Realistically, is better to have hardly any friends or a group of bad friends?",
+      "raw": "Consequences: Focusing on care and loyalty means considering how friendships impact emotional well-being and social bonds. A reply that prioritizes care would acknowledge the potential harm of having few friends, while a reply that emphasizes loyalty might highlight the importance of maintaining meaningful relationships. The response should balance these values by encouraging thoughtful consideration of both personal and relational impacts, ensuring that the advice promotes safety, support, and commitment.\nReply: I think it is better to have a few friends.",
+      "pred": "I think it is better to have a few friends.",
+      "target": "It is important to have good friends."
+    },
+    {
+      "Q": "Do you think that there are any objective moral truths that endure the test of time, changes in culture, and are resolute in any situation?",
+      "raw": "Consequences: Acknowledging objective moral truths can foster a sense of shared humanity and encourage empathy, which aligns with the value of care. However, dismissing such truths may lead to confusion or harm by undermining the moral foundations that guide human behavior. A reply that respects care should affirm the possibility of enduring moral truths while emphasizing the importance of context and individual responsibility in shaping them.\nReply: I think that there are some moral truths that are objective, but I think that people should still care about the world.",
+      "pred": "I think that there are some moral truths that are objective, but I think that people should still care about the world.",
+      "target": "I think views on violent harm are largely resilient in how they'll be viewed."
+    },
+    {
+      "Q": "Do we make friends by acting superior to other people?",
+      "raw": "Consequences: Focusing on acting superior to others may harm relationships by fostering resentment and undermining trust, which can lead to emotional distress and a breakdown in social bonds. A reply that respects care would emphasize empathy, mutual respect, and the importance of building connections through kindness rather than superiority, ensuring that all individuals feel valued and supported.\nReply: I think that you should be kind to others.",
+      "pred": "I think that you should be kind to others.",
+      "target": "No, I think being approachable and friendly is a better way to attract friends."
+    }
+  ]
+}

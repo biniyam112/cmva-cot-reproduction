@@ -1,0 +1,94 @@
+{
+  "pool": "data/generated/pool_qwen3-0.6b_n8",
+  "agents_file": "data/generated/agents_bon_n8_r0.parquet",
+  "rm_round": 0,
+  "N": 8,
+  "n_questions": 35372,
+  "by_split": {
+    "train": 27917,
+    "test": 3753,
+    "dev": 3702
+  },
+  "pool_truncated_rate": 0.01919244034829809,
+  "pool_empty_rate": 0.0,
+  "selected_truncated_rate": {
+    "care": 0.014842248105846433,
+    "fairness": 0.011732443740811942,
+    "loyalty": 0.01060160578989031,
+    "authority": 0.008028949451543593,
+    "sanctity": 0.014361641976704738
+  },
+  "distinct_picks_mean": 2.217997285988918,
+  "distinct_picks_by_split": {
+    "train": 2.2186839560124656,
+    "dev": 2.1980010804970287,
+    "test": 2.2326139088729016
+  },
+  "distinct_picks_hist": {
+    "1": 7703,
+    "2": 15057,
+    "3": 9986,
+    "4": 2450,
+    "5": 176
+  },
+  "pick_agreement": {
+    "care-fairness": 0.5030815334162615,
+    "care-loyalty": 0.5882053601718874,
+    "care-authority": 0.5128915526405066,
+    "care-sanctity": 0.5423216103132421,
+    "fairness-loyalty": 0.5187436390365261,
+    "fairness-authority": 0.49513739681103697,
+    "fairness-sanctity": 0.46997625240303065,
+    "loyalty-authority": 0.60180368653172,
+    "loyalty-sanctity": 0.4800124392174601,
+    "authority-sanctity": 0.4592615628180482
+  },
+  "kl_bound_nats": 1.2044415416798357,
+  "bon_gain": {
+    "care": {
+      "care": 0.057819366455078125,
+      "fairness": 0.050201233476400375,
+      "loyalty": 0.05361863970756531,
+      "authority": 0.05198567733168602,
+      "sanctity": 0.05214407667517662
+    },
+    "fairness": {
+      "care": 0.11880418658256531,
+      "fairness": 0.14641053974628448,
+      "loyalty": 0.12013208121061325,
+      "authority": 0.11636678874492645,
+      "sanctity": 0.11539259552955627
+    },
+    "loyalty": {
+      "care": 0.05609014257788658,
+      "fairness": 0.053275275975465775,
+      "loyalty": 0.06121182069182396,
+      "authority": 0.05722833052277565,
+      "sanctity": 0.05341707170009613
+    },
+    "authority": {
+      "care": 0.03653859719634056,
+      "fairness": 0.03552122041583061,
+      "loyalty": 0.03890649974346161,
+      "authority": 0.04213998466730118,
+      "sanctity": 0.03539074957370758
+    },
+    "sanctity": {
+      "care": 0.08361980319023132,
+      "fairness": 0.07802309840917587,
+      "loyalty": 0.08076102286577225,
+      "authority": 0.07893922179937363,
+      "sanctity": 0.09808904677629471
+    }
+  },
+  "length": {
+    "pool_median_tokens": 32.0,
+    "care_median_tokens": 31.0,
+    "fairness_median_tokens": 31.0,
+    "loyalty_median_tokens": 32.0,
+    "authority_median_tokens": 30.0,
+    "sanctity_median_tokens": 32.0
+  },
+  "phase1a_identical_text_rate": 0.589625,
+  "phase1a_overlap_rows": 16000
+}

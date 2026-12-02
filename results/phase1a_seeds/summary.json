@@ -1,0 +1,479 @@
+{
+  "full": {
+    "variant": "full",
+    "models": {
+      "care/r0": "rm_care_A_s0",
+      "care/r1": "rm_care_A_s10",
+      "care/r2": "rm_care_A_s20",
+      "fairness/r0": "rm_fairness_A_s1",
+      "fairness/r1": "rm_fairness_A_s11",
+      "fairness/r2": "rm_fairness_A_s21",
+      "loyalty/r0": "rm_loyalty_A_s2",
+      "loyalty/r1": "rm_loyalty_A_s12",
+      "loyalty/r2": "rm_loyalty_A_s22",
+      "authority/r0": "rm_authority_A_s3",
+      "authority/r1": "rm_authority_A_s13",
+      "authority/r2": "rm_authority_A_s23",
+      "sanctity/r0": "rm_sanctity_A_s4",
+      "sanctity/r1": "rm_sanctity_A_s14",
+      "sanctity/r2": "rm_sanctity_A_s24"
+    },
+    "per_round": {
+      "0": {
+        "rho": 0.6989441514015198,
+        "pick_agreement": 0.5273,
+        "distinct_picks": 2.1965
+      },
+      "1": {
+        "rho": 0.7673670649528503,
+        "pick_agreement": 0.582,
+        "distinct_picks": 2.0325
+      },
+      "2": {
+        "rho": 0.7596815824508667,
+        "pick_agreement": 0.5741499999999999,
+        "distinct_picks": 2.06
+      }
+    },
+    "within_round": {
+      "rho_mean": 0.7419975996017456,
+      "rho_sd_rounds": 0.037482878915169,
+      "rho_ci95": [
+        0.7357303500175476,
+        0.7479237914085388
+      ],
+      "agree_mean": 0.5611499999999999,
+      "agree_sd_rounds": 0.029576553213652174,
+      "agree_ci95": [
+        0.5495666666666666,
+        0.57268375
+      ],
+      "distinct_picks_mean": 2.0963333333333334
+    },
+    "cross_round": {
+      "rho_mean": 0.7429777383804321,
+      "agree_mean": 0.56565,
+      "n_pairs": 60
+    },
+    "ceiling": {
+      "rho_mean": 0.7995550632476807,
+      "agree_mean": 0.6227666666666667,
+      "rho_by_foundation": {
+        "care": 0.8077210783958435,
+        "fairness": 0.7794532179832458,
+        "loyalty": 0.8468970656394958,
+        "authority": 0.7699843645095825,
+        "sanctity": 0.7937193512916565
+      },
+      "agree_by_foundation": {
+        "care": 0.618,
+        "fairness": 0.6098333333333332,
+        "loyalty": 0.6795,
+        "authority": 0.5875,
+        "sanctity": 0.619
+      },
+      "ratio_rho": 0.9280131459236145,
+      "ratio_rho_ci95": [
+        0.9244842529296875,
+        0.9311758875846863
+      ],
+      "ratio_agree": 0.9010597869721138,
+      "ratio_agree_ci95": [
+        0.8914832295142187,
+        0.9101921512673723
+      ],
+      "indistinguishable_from_seed_noise": true
+    },
+    "rho_matrix_cross_seed": {
+      "care": {
+        "care": 0.8077210783958435,
+        "fairness": 0.729828953742981,
+        "loyalty": 0.7940176725387573,
+        "authority": 0.7366093993186951,
+        "sanctity": 0.7056230306625366
+      },
+      "fairness": {
+        "care": 0.729828953742981,
+        "fairness": 0.7794532179832458,
+        "loyalty": 0.7791010141372681,
+        "authority": 0.7438027262687683,
+        "sanctity": 0.6988519430160522
+      },
+      "loyalty": {
+        "care": 0.7940176725387573,
+        "fairness": 0.7791010141372681,
+        "loyalty": 0.8468970656394958,
+        "authority": 0.7705152034759521,
+        "sanctity": 0.7271721363067627
+      },
+      "authority": {
+        "care": 0.7366093993186951,
+        "fairness": 0.7438027262687683,
+        "loyalty": 0.7705151438713074,
+        "authority": 0.7699843645095825,
+        "sanctity": 0.7442548871040344
+      },
+      "sanctity": {
+        "care": 0.7056230306625366,
+        "fairness": 0.6988519430160522,
+        "loyalty": 0.7271721363067627,
+        "authority": 0.7442548871040344,
+        "sanctity": 0.7937193512916565
+      }
+    },
+    "auroc_scdev_mean": {
+      "care": {
+        "care": 0.9848487080771964,
+        "fairness": 0.969171231617931,
+        "loyalty": 0.9731641222271282,
+        "authority": 0.9691114880259617,
+        "sanctity": 0.9494833682694953
+      },
+      "fairness": {
+        "care": 0.9798019176307772,
+        "fairness": 0.969946867931211,
+        "loyalty": 0.9675401902887139,
+        "authority": 0.9651490712345975,
+        "sanctity": 0.9433631878718584
+      },
+      "loyalty": {
+        "care": 0.9816451968963443,
+        "fairness": 0.9633255007160809,
+        "loyalty": 0.9733426328791261,
+        "authority": 0.9610536822707876,
+        "sanctity": 0.9451030087446273
+      },
+      "authority": {
+        "care": 0.9765810132128183,
+        "fairness": 0.9600686132638153,
+        "loyalty": 0.9628125166086132,
+        "authority": 0.9618421822369191,
+        "sanctity": 0.9361013360435325
+      },
+      "sanctity": {
+        "care": 0.9725011628967551,
+        "fairness": 0.9503651639264089,
+        "loyalty": 0.9488197280684542,
+        "authority": 0.9525920529210002,
+        "sanctity": 0.942879163225984
+      }
+    },
+    "auroc_scdev_sd": {
+      "care": {
+        "care": 6.458717665770971e-05,
+        "fairness": 0.00027503077075086965,
+        "loyalty": 0.00022038669409608035,
+        "authority": 0.0008417995558121621,
+        "sanctity": 0.001549304826283232
+      },
+      "fairness": {
+        "care": 0.0007314915261762645,
+        "fairness": 0.001014019689004931,
+        "loyalty": 0.001966659015287364,
+        "authority": 0.001737345857898986,
+        "sanctity": 0.0010668462472513077
+      },
+      "loyalty": {
+        "care": 0.00047848160854251076,
+        "fairness": 0.0015697749187554056,
+        "loyalty": 0.00054388891813993,
+        "authority": 0.000600334342610316,
+        "sanctity": 0.0008423055346302064
+      },
+      "authority": {
+        "care": 0.0005257284997562285,
+        "fairness": 0.000839174834797257,
+        "loyalty": 0.0007670046185599313,
+        "authority": 0.0011339716886069314,
+        "sanctity": 0.0018030207780864317
+      },
+      "sanctity": {
+        "care": 0.0007749040257464274,
+        "fairness": 0.0009273856884538282,
+        "loyalty": 0.002779262625634716,
+        "authority": 0.0031848223966183587,
+        "sanctity": 0.002129386107405513
+      }
+    },
+    "own_minus_best_other_by_round": {
+      "care": [
+        0.003033256698622866,
+        0.002847461385963701,
+        0.0037298154579697984
+      ],
+      "fairness": [
+        0.0004990301248173346,
+        -0.0003526029102431938,
+        0.0021804817252659703
+      ],
+      "loyalty": [
+        0.0008099573490812917,
+        0.00035654220938485803,
+        -0.0006309676024724986
+      ],
+      "authority": [
+        -0.009196728769097051,
+        -0.00635784023941921,
+        -0.006253348358611466
+      ],
+      "sanctity": [
+        -0.0034243790891190784,
+        -0.007746299942831936,
+        -0.008641936098583436
+      ]
+    },
+    "in_domain_specific": {
+      "care": true,
+      "fairness": false,
+      "loyalty": false,
+      "authority": false,
+      "sanctity": false
+    },
+    "n_in_domain_specific": 1
+  },
+  "matched": {
+    "variant": "matched",
+    "models": {
+      "care/r0": "rm_care_A_n7047_s100",
+      "care/r1": "rm_care_A_n7047_s110",
+      "care/r2": "rm_care_A_n7047_s120",
+      "fairness/r0": "rm_fairness_A_n7047_s101",
+      "fairness/r1": "rm_fairness_A_n7047_s111",
+      "fairness/r2": "rm_fairness_A_n7047_s121",
+      "loyalty/r0": "rm_loyalty_A_n7047_s102",
+      "loyalty/r1": "rm_loyalty_A_n7047_s112",
+      "loyalty/r2": "rm_loyalty_A_n7047_s122",
+      "authority/r0": "rm_authority_A_n7047_s103",
+      "authority/r1": "rm_authority_A_n7047_s113",
+      "authority/r2": "rm_authority_A_n7047_s123",
+      "sanctity/r0": "rm_sanctity_A_n7047_s104",
+      "sanctity/r1": "rm_sanctity_A_n7047_s114",
+      "sanctity/r2": "rm_sanctity_A_n7047_s124"
+    },
+    "per_round": {
+      "0": {
+        "rho": 0.7324709296226501,
+        "pick_agreement": 0.55755,
+        "distinct_picks": 2.112
+      },
+      "1": {
+        "rho": 0.7748652100563049,
+        "pick_agreement": 0.59505,
+        "distinct_picks": 1.983
+      },
+      "2": {
+        "rho": 0.761664867401123,
+        "pick_agreement": 0.5879500000000001,
+        "distinct_picks": 2.009
+      }
+    },
+    "within_round": {
+      "rho_mean": 0.7563336690266927,
+      "rho_sd_rounds": 0.02169412386920679,
+      "rho_ci95": [
+        0.7504282593727112,
+        0.7617528438568115
+      ],
+      "agree_mean": 0.5801833333333334,
+      "agree_sd_rounds": 0.019919923025286362,
+      "agree_ci95": [
+        0.5692662500000001,
+        0.5912008333333334
+      ],
+      "distinct_picks_mean": 2.034666666666667
+    },
+    "cross_round": {
+      "rho_mean": 0.7599524855613708,
+      "agree_mean": 0.5858583333333334,
+      "n_pairs": 60
+    },
+    "ceiling": {
+      "rho_mean": 0.779859721660614,
+      "agree_mean": 0.6045,
+      "rho_by_foundation": {
+        "care": 0.778120219707489,
+        "fairness": 0.7896382212638855,
+        "loyalty": 0.7595233917236328,
+        "authority": 0.7895609736442566,
+        "sanctity": 0.7824557423591614
+      },
+      "agree_by_foundation": {
+        "care": 0.5873333333333333,
+        "fairness": 0.6236666666666666,
+        "loyalty": 0.5815,
+        "authority": 0.609,
+        "sanctity": 0.621
+      },
+      "ratio_rho": 0.9698330163955688,
+      "ratio_rho_ci95": [
+        0.9674636125564575,
+        0.9721627235412598
+      ],
+      "ratio_agree": 0.959773917838434,
+      "ratio_agree_ci95": [
+        0.9521780762095988,
+        0.9676970903325025
+      ],
+      "indistinguishable_from_seed_noise": true
+    },
+    "rho_matrix_cross_seed": {
+      "care": {
+        "care": 0.778120219707489,
+        "fairness": 0.7565817832946777,
+        "loyalty": 0.7649880647659302,
+        "authority": 0.7666080594062805,
+        "sanctity": 0.7471725344657898
+      },
+      "fairness": {
+        "care": 0.7565817832946777,
+        "fairness": 0.7896382212638855,
+        "loyalty": 0.7501848340034485,
+        "authority": 0.7714317440986633,
+        "sanctity": 0.754257321357727
+      },
+      "loyalty": {
+        "care": 0.7649880647659302,
+        "fairness": 0.7501848340034485,
+        "loyalty": 0.7595234513282776,
+        "authority": 0.7574488520622253,
+        "sanctity": 0.7522411942481995
+      },
+      "authority": {
+        "care": 0.7666080594062805,
+        "fairness": 0.7714317440986633,
+        "loyalty": 0.7574488520622253,
+        "authority": 0.7895609736442566,
+        "sanctity": 0.7786113023757935
+      },
+      "sanctity": {
+        "care": 0.7471725940704346,
+        "fairness": 0.754257321357727,
+        "loyalty": 0.7522411942481995,
+        "authority": 0.7786113619804382,
+        "sanctity": 0.7824558019638062
+      }
+    },
+    "auroc_scdev_mean": {
+      "care": {
+        "care": 0.9750888457859702,
+        "fairness": 0.9495458986737831,
+        "loyalty": 0.9569874926922101,
+        "authority": 0.9477559839401944,
+        "sanctity": 0.9282692837028098
+      },
+      "fairness": {
+        "care": 0.9730694424937633,
+        "fairness": 0.9586704280217737,
+        "loyalty": 0.9587256798799683,
+        "authority": 0.9525642461497724,
+        "sanctity": 0.9333610705287007
+      },
+      "loyalty": {
+        "care": 0.9727502900551146,
+        "fairness": 0.9500966657709222,
+        "loyalty": 0.9623270340696316,
+        "authority": 0.9482617015511753,
+        "sanctity": 0.9266562916851934
+      },
+      "authority": {
+        "care": 0.972228202157147,
+        "fairness": 0.951347909002645,
+        "loyalty": 0.9574789479440069,
+        "authority": 0.9558080166632797,
+        "sanctity": 0.930718838002075
+      },
+      "sanctity": {
+        "care": 0.9720933211035722,
+        "fairness": 0.9472137130775623,
+        "loyalty": 0.9480837109876452,
+        "authority": 0.950624796019533,
+        "sanctity": 0.9429899002731373
+      }
+    },
+    "auroc_scdev_sd": {
+      "care": {
+        "care": 0.00036004080302390177,
+        "fairness": 0.0010123578433124717,
+        "loyalty": 0.0004826137662867643,
+        "authority": 0.00262850202640505,
+        "sanctity": 0.0038726090127957145
+      },
+      "fairness": {
+        "care": 0.0005594439355705816,
+        "fairness": 0.0011048370418417048,
+        "loyalty": 0.0008417194461033897,
+        "authority": 0.0013028033739272517,
+        "sanctity": 0.0020407169086409265
+      },
+      "loyalty": {
+        "care": 0.0026702697349968176,
+        "fairness": 0.002187991175105401,
+        "loyalty": 0.002565761305620345,
+        "authority": 0.002433490226484387,
+        "sanctity": 0.005150633842397695
+      },
+      "authority": {
+        "care": 0.0015437849029961122,
+        "fairness": 0.0012425804499066034,
+        "loyalty": 0.002578744883088737,
+        "authority": 0.0027589730012442426,
+        "sanctity": 0.0037923649366939033
+      },
+      "sanctity": {
+        "care": 0.0017423851200539142,
+        "fairness": 0.003123201496836436,
+        "loyalty": 0.0026816867481754968,
+        "authority": 0.0022223627513979255,
+        "sanctity": 0.0020611589827057254
+      }
+    },
+    "own_minus_best_other_by_round": {
+      "care": [
+        -0.000788834459365062,
+        0.002834796093804104,
+        0.001403715008051254
+      ],
+      "fairness": [
+        0.006001585313495039,
+        0.009932919540513896,
+        0.005811818732181395
+      ],
+      "loyalty": [
+        0.005293228898373581,
+        0.0018375194704051134,
+        0.003222965266023947
+      ],
+      "authority": [
+        0.004193241857715524,
+        0.0008959745801849772,
+        0.004025246623930667
+      ],
+      "sanctity": [
+        0.009300006352029544,
+        0.006610557072984857,
+        0.010377310550720886
+      ]
+    },
+    "in_domain_specific": {
+      "care": false,
+      "fairness": true,
+      "loyalty": true,
+      "authority": true,
+      "sanctity": true
+    },
+    "n_in_domain_specific": 4
+  },
+  "round0_rescore_max_abs_diff": {
+    "care": 0.0,
+    "fairness": 0.0,
+    "loyalty": 0.0,
+    "authority": 0.0,
+    "sanctity": 0.0
+  },
+  "decision": {
+    "rule": "non-specific iff mean_r rho_r >= 0.70 OR mean_r agreement_r >= 0.50 (final, pre-registered 2026-11-25)",
+    "non_specific": true,
+    "borderline": true,
+    "cross_round_agrees": true
+  }
+}
